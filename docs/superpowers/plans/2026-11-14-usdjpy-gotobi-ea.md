@@ -25,11 +25,11 @@
 
 ## Review Focus
 
-1. Broker DST: many brokers switch GMT+2→GMT+3 in summer; a fixed `ServerGMTOffset` then enters an hour off. Expected: EA prints the computed JST time on every entry so the user can spot it; `BACKTESTING.md` tells the user to set the offset per season. (Task 3 log line + Task 4 doc.)
-2. No tick exactly at 09:55:00 (quiet market / tester "OHLC M1" mode). Expected: entry fires on the first tick anywhere inside the 09:55 JST minute, never later. Test `IsEntryMinute` boundaries (Task 2).
-3. EA restarted/re-attached after entry the same day. Expected: no second entry — guard checks open positions and today's deal history by magic, not only a memory flag (Task 3).
-4. Month-end edge: February (28/29), 30-day months, and a Gotobi on Sat 30th + Sun 31st. Expected: last day detected correctly; Friday trades once. Tests in Task 2.
-5. Order rejected (insufficient margin, spread too wide, market closed). Expected: log a reason and skip the day without retry spam (Task 3).
+1. Broker DST: many brokers switch GMT+2→GMT+3 in summer; a fixed `ServerGMTOffset` then enters an hour off. Expected: EA prints the computed JST time on every entry so the user can spot it; `BACKTESTING.md` tells the user to set the offset per season. (Task 2 log line + Task 3 doc.)
+2. No tick exactly at 09:55:00 (quiet market / tester "OHLC M1" mode). Expected: entry fires on the first tick anywhere inside the 09:55 JST minute, never later. Test `IsEntryMinute` boundaries (Task 1).
+3. EA restarted/re-attached after entry the same day. Expected: no second entry — guard checks open positions and today's deal history by magic, not only a memory flag (Task 2).
+4. Month-end edge: February (28/29), 30-day months, and a Gotobi on Sat 30th + Sun 31st. Expected: last day detected correctly; Friday trades once. Tests in Task 1.
+5. Order rejected (insufficient margin, spread too wide, market closed). Expected: log a reason and skip the day without retry spam (Task 2).
 
 ---
 
@@ -54,13 +54,13 @@
   - `LastDayOfMonth(2024,2)==29`, `(2026,2)==28`, `(2026,4)==30`, `(2026,12)==31`
   - `IsGotobiDay(2026,11,5)`, `(2026,11,30)`, `(2026,12,31)`, `(2026,2,28)` true; `(2026,12,30)` false; `(2026,11,6)` false
   - `IsTradeDay(D'2026.11.05 09:55', true)` true (Thu)
-  - `IsTradeDay(D'2026.11.13 09:55', true)` true (Fri before Sat 14? no — use a real case: Sat 2026.08.15 → Fri 2026.08.14 true), `IsTradeDay(D'2026.08.15 09:55', true)` false, `IsTradeDay(D'2026.08.14 09:55', false)` false
+  - Weekend shift (Sat 2026.08.15 is Gotobi): `IsTradeDay(D'2026.08.14 09:55', true)` true (Fri), `IsTradeDay(D'2026.08.15 09:55', true)` false, `IsTradeDay(D'2026.08.14 09:55', false)` false
   - Sat 30 + Sun 31 case: 2026.05.30 is Sat, 05.31 Sun → `IsTradeDay(D'2026.05.29 09:55', true)` true
   - `ServerToJST(D'2026.11.05 02:55', 2) == D'2026.11.05 09:55'`; with offset 3: `D'2026.11.05 03:55'` → 09:55
   - `IsEntryMinute(D'2026.11.05 09:55:00',9,55)` true, `09:55:59` true, `09:54:59` false, `09:56:00` false
   - `ShouldClose(D'2026.11.05 09:55:10', D'2026.11.05 10:20:09', 25)` false, `10:20:10` true
   - `JstDateKey(D'2026.11.05 09:55') == 20261105`
-  (Implementer: verify each weekday claim with `TimeToStruct` in their head/calendar before finalizing; fix the date, not the rule, if a weekday is wrong.)
+  (Weekdays verified: 2026-11-05 Thu, 08-14 Fri, 08-15 Sat, 05-29 Fri, 05-30 Sat, 05-31 Sun.)
 
 - [ ] **Step 2: Compile `Tests/TestRunner.mq5`** — Expected: fails (missing include).
 
