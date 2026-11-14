@@ -26,7 +26,10 @@ into the Tokyo fix (9:55 JST); the user sells USDJPY at the fix and exits 25 min
 ## Design
 - Gotobi days: day-of-month 5, 10, 15, 20, 25 and last day of month. If that falls on
   Sat/Sun, trade the preceding Friday instead (Claude's call; input `ShiftWeekendToFriday`, default true).
-- Time: convert server time -> JST via input `ServerGMTOffset` (hours; JST = GMT+9).
+- Time: convert server time -> JST (JST = GMT+9, no DST). Server offset is automatic by default
+  (user: "sesuaikan aja jamnya"): `AutoDSTOffset=true` uses `WinterGMTOffset`=2 / `SummerGMTOffset`=3
+  following the US DST calendar (2nd Sunday March -> 1st Sunday November), the common MT5 broker
+  convention; works in Strategy Tester. `AutoDSTOffset=false` uses fixed `ServerGMTOffset`.
   Inputs `EntryHourJST`=9, `EntryMinuteJST`=55.
 - Entry: market SELL when JST clock reaches entry time on a Gotobi day; max 1 trade/day
   (tracked by date + magic number, robust to EA restart by checking history/open positions).
