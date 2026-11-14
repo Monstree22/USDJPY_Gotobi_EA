@@ -116,4 +116,10 @@ int ServerOffsetFor(datetime serverTime, bool autoDst, int winterOffset, int sum
    return IsUSDST(serverTime) ? summerOffset : winterOffset;
 }
 
+//--- live broker offset in whole hours from server clock vs GMT clock
+int MeasuredOffsetHours(datetime serverTime, datetime gmtTime)
+{
+   return (int)MathRound((double)(serverTime - gmtTime) / 3600.0);
+}
+
 #endif // GOTOBI_CALENDAR_MQH

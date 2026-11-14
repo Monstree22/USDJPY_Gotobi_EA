@@ -66,5 +66,10 @@ void OnStart()
    Assert(ServerOffsetFor(D'2026.12.15 02:55', true, 2, 3, 2) == 2,  "Offset winter auto = 2");
    Assert(ServerOffsetFor(D'2026.07.15 03:55', false, 2, 3, 5) == 5, "Offset fixed = 5");
 
+   // MeasuredOffsetHours (live broker clock -> whole hours)
+   Assert(MeasuredOffsetHours(D'2026.03.16 02:55:00', D'2026.03.16 00:55:00') == 2, "Measured offset +2 (EU-DST broker, mid March)");
+   Assert(MeasuredOffsetHours(D'2026.07.15 03:55:07', D'2026.07.15 00:55:00') == 3, "Measured offset +3 with 7s drift");
+   Assert(MeasuredOffsetHours(D'2026.07.15 00:54:50', D'2026.07.15 00:55:00') == 0, "Measured offset 0 with -10s drift");
+
    PrintFormat("TestRunner done: %d passed, %d failed", g_pass, g_fail);
 }

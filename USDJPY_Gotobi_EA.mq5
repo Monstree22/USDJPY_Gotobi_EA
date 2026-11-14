@@ -11,7 +11,7 @@
 
 //--- inputs
 input double Lots                 = 1.0;     // Lot size
-input bool   AutoDSTOffset        = true;    // Auto server offset (US DST: winter/summer)
+input bool   AutoDSTOffset        = true;    // Auto offset (live: broker clock; tester: US DST rule)
 input int    WinterGMTOffset      = 2;       // Server GMT offset outside US DST
 input int    SummerGMTOffset      = 3;       // Server GMT offset during US DST
 input int    ServerGMTOffset      = 2;       // Fixed server GMT offset (when Auto off)
@@ -28,8 +28,13 @@ int    g_doneKey      = 0;   // JST date we traded or gave up on
 int    g_spreadLogKey = 0;   // JST date we already logged a spread skip
 
 //+------------------------------------------------------------------+
+//--- Auto mode: live account measures the broker clock every call (works for
+//    US-DST, EU-DST or fixed brokers); Strategy Tester has no real GMT clock,
+//    so it falls back to the US-DST date rule.
 int CurrentOffset(datetime serverTime)
 {
+   if(AutoDSTOffset && !MQLInfoInteger(MQL_TESTER))
+      return MeasuredOffsetHours(TimeTradeServer(), TimeGMT());
    return ServerOffsetFor(serverTime, AutoDSTOffset, WinterGMTOffset, SummerGMTOffset, ServerGMTOffset);
 }
 
@@ -62,18 +67,11 @@ int OnInit()
    if(Lots < vmin || Lots > vmax)
       PrintFormat("WARNING: Lots %.2f outside broker range [%.2f, %.2f]", Lots, vmin, vmax);
 
-   // Live only: compare rule-based offset with the real server offset.
    if(!MQLInfoInteger(MQL_TESTER))
    {
-      datetime srv = TimeTradeServer();
-      int measured = (int)MathRound((double)(srv - TimeGMT()) / 3600.0);
-      int rule     = CurrentOffset(srv);
-      if(measured != rule)
-         PrintFormat("WARNING: server GMT offset looks like %+d but EA uses %+d. "
-                     "Set AutoDSTOffset=false and ServerGMTOffset=%d if entries are off by an hour.",
-                     measured, rule, measured);
-      else
-         PrintFormat("Server GMT offset %+d matches EA setting.", rule);
+      int off = CurrentOffset(TimeTradeServer());
+      PrintFormat("Server GMT offset now %+d (%s). 09:55 JST = %02d:55 server time.",
+                  off, AutoDSTOffset ? "measured live" : "fixed input", (9 - off + 24) % 24);
    }
 
    trade.SetExpertMagicNumber(MagicNumber);
